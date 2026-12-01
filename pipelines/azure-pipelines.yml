@@ -39,13 +39,14 @@ extends:
       # CFSClean (NuGet/NPM/PyPI/etc.), CFSClean2 (PowerShell Gallery) and CFSClean3 are all
       # enforced. Public registries are blocked; NpmDsc tests and PowerShell modules are sourced
       # from the internal Azure Artifacts feed (WinGetDscDependencies) instead.
-      networkIsolationPolicy: Permissive,CFSClean,CFSClean2,CFSClean3
+      networkIsolationPolicy: DefaultDeny,CFSClean,CFSClean2,CFSClean3
 
     stages:
       - stage: WinGet_DSC_Artifacts_Publish
         jobs:
           - job: Publish_WinGet_DSC_Resources
             displayName: "Publish WinGet DSC Resources"
+            dependsOn: Test_WinGet_DSC_Resources
             templateContext:
               outputs:
                 - output: pipelineArtifact
@@ -93,6 +94,16 @@ extends:
                   targetPath: $(Build.SourcesDirectory)\resources\RustDsc\
                   artifactName: RustDsc
 
+            steps:
+              - checkout: self
+                clean: true
+                fetchTags: false
+
+          # Tests run in a validation job because DefaultDeny would block their tool downloads.
+          - job: Test_WinGet_DSC_Resources
+            displayName: "Test WinGet DSC Resources"
+            templateContext:
+              type: validationJob
             steps:
               - checkout: self
                 clean: true
